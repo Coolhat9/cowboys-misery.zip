@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cowboys Misery Index — quantifying 26 seasons of Dallas heartbreak</title>
+<meta name="description" content="A data-driven attempt to measure how miserable it has been to be a Dallas Cowboys fan since 2000, with custom suffering metrics and cross-franchise comparisons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0f1c; --panel:#111a2e; --panel2:#16213a; --line:#243252; --ink:#e8edf5; --mute:#93a0b8;
+  --silver:#c5ced9; --red:#e5383b; --gold:#e9c46a; --blue:#5b8def; --orange:#f4a261; --steel:#7c8aa3; --crimson:#b5179e;
+  --c-gap:#5b8def; --c-purg:#7c8aa3; --c-cliff:#f4a261; --c-hope:#e9c46a; --c-post:#e5383b; --c-led:#b5179e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#16264a 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;letter-spacing:.02em;margin:0;text-transform:uppercase}
+a{color:var(--silver)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.hero{padding:56px 0 28px;text-align:center}
+.kicker{color:var(--red);font:600 13px Inter;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(40px,8vw,84px);line-height:.95;margin:10px 0 14px}
+h1 span{color:var(--silver)}
+.sub{max-width:700px;margin:0 auto;color:var(--mute);font-size:18px}
+.clocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:30px 0 8px}
+.clock{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:left}
+.clock .lab{color:var(--mute);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.clock .big{font:700 34px Oswald;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.clock .big small{font-size:15px;color:var(--mute);font-weight:500}
+.clock .foot{color:var(--mute);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left}
+.stat b{display:block;font:700 28px Oswald;color:var(--red)}
+.stat span{color:var(--mute);font-size:13px}
+section{padding:38px 0;border-top:1px solid var(--line)}
+section>.wrap>h2{font-size:clamp(26px,4vw,38px);margin-bottom:6px}
+.lede{color:var(--mute);max-width:780px;margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mute);font:11px Inter}
+svg .ax{stroke:var(--line)}
+.tip{position:fixed;pointer-events:none;background:#0b1326;border:1px solid var(--steel);border-radius:10px;padding:10px 12px;font-size:13px;max-width:300px;z-index:50;display:none;box-shadow:0 8px 30px #0008}
+.tip b{color:var(--ink)} .tip div{color:var(--mute)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 22px;margin-bottom:14px}
+.sl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.sl label b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red)}
+.ledger{display:flex;flex-direction:column;gap:8px}
+.entry{display:grid;grid-template-columns:78px 1fr 190px;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:default}
+.entry .yr{font:700 22px Oswald;color:var(--silver)}
+.entry .yr small{display:block;font:500 11px Inter;color:var(--mute)}
+.entry h4{margin:0;font:600 15px Inter}
+.entry p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag.P{background:#e5383b33;color:#ff8d8f}.tag.R{background:#5b8def33;color:#9db9f6}.tag.O{background:#e9c46a33;color:#f1d98f}
+.meter{height:10px;background:#0b1326;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--red) 70%,var(--crimson))}
+.pain{font:700 22px Oswald;text-align:right}
+.pain small{font:500 11px Inter;color:var(--mute)}
+.mini{display:flex;gap:3px;margin-top:5px}.mini span{font-size:10px;color:var(--mute);background:#0b1326;border-radius:5px;padding:1px 5px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button,.pill{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;font:500 13px Inter;cursor:pointer}
+.tabs button.on{background:var(--red);border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.two{grid-template-columns:1fr}.entry{grid-template-columns:60px 1fr}.entry .meterbox{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.me td{background:#e5383b1f;font-weight:600}
+.callout{border-left:4px solid var(--gold);background:#e9c46a14;padding:12px 16px;border-radius:0 10px 10px 0;margin-top:14px;color:#e7dcb5}
+.calc{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:500 15px Inter}
+.verdict{font:700 30px Oswald;color:var(--red);text-transform:uppercase}
+.method li,.src li{margin:6px 0;color:var(--mute)} .method b{color:var(--ink)}
+code{background:#0b1326;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+footer{padding:36px 0 60px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+
+/* ===== cute + scenery ===== */
+body{background:#070c18}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+#bg svg{width:100%;height:100%;display:block}
+.card,.clock,.stat,.entry{backdrop-filter:blur(6px)}
+.card{background:rgba(17,26,46,.78);border-radius:22px;box-shadow:0 10px 30px #0006;transition:transform .25s}
+.clock,.stat{background:rgba(17,26,46,.72);border-radius:20px}
+.stat{transition:transform .2s}.stat:hover,.clock:hover{transform:translateY(-4px) rotate(-.6deg)}
+.entry{border-radius:18px;transition:transform .2s,border-color .2s}.entry:hover{transform:translateX(4px);border-color:var(--red)}
+.kicker{display:inline-block;background:#e5383b22;border:1px solid #e5383b66;padding:4px 14px;border-radius:999px}
+h1{text-shadow:0 4px 30px #5b8def55}
+.bounce{display:inline-block;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+section>.wrap>h2::after{content:"";display:block;width:64px;height:4px;border-radius:4px;margin-top:8px;background:linear-gradient(90deg,var(--red),var(--gold))}
+.tabs button,.pill{transition:transform .15s}.tabs button:hover,.pill:hover{transform:translateY(-2px)}
+.cry{position:absolute;pointer-events:none;animation:fall linear infinite;opacity:.0}
+/* splash */
+#splash{position:fixed;inset:0;z-index:999;background:radial-gradient(900px 500px at 50% 30%,#1b2f5c,#070c18);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,visibility .6s;cursor:pointer;overflow:hidden}
+#splash.out{opacity:0;visibility:hidden}
+#splash .track{position:relative;width:100%;height:170px}
+#splash .runner{position:absolute;bottom:14px;left:-240px;width:210px;animation:run 2.6s cubic-bezier(.4,.1,.6,.9) forwards}
+@keyframes run{to{left:calc(100% + 40px)}}
+#splash .ground{position:absolute;left:0;right:0;bottom:12px;height:4px;background:repeating-linear-gradient(90deg,#c5ced9 0 28px,transparent 28px 48px);opacity:.5;animation:slide .5s linear infinite}
+@keyframes slide{to{background-position:-48px 0}}
+.dust{position:absolute;bottom:18px;width:16px;height:16px;border-radius:50%;background:#c5ced955;animation:puff .9s ease-out infinite}
+@keyframes puff{from{transform:scale(.4);opacity:.8}to{transform:translate(-60px,-24px) scale(2.2);opacity:0}}
+#splash h2{font-size:clamp(22px,5vw,34px);margin-top:10px;text-align:center}
+#splash p{color:var(--mute);margin:6px 0 16px;font-size:14px}
+.bar{width:min(320px,70vw);height:10px;border-radius:8px;background:#0b1326;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--gold),var(--red));animation:fill 2.5s ease-out forwards}
+@keyframes fill{to{width:100%}}
+.leg{transform-origin:var(--ox) var(--oy);animation:gallop .38s ease-in-out infinite alternate}
+.lA{--ox:118px;--oy:68px;animation-name:gA}.lB{--ox:118px;--oy:68px;animation-name:gB}
+.lC{--ox:52px;--oy:68px;animation-name:gB}.lD{--ox:52px;--oy:68px;animation-name:gA}
+@keyframes gA{from{transform:rotate(-40deg)}to{transform:rotate(38deg)}}
+@keyframes gB{from{transform:rotate(38deg)}to{transform:rotate(-40deg)}}
+.hbody{animation:hb .38s ease-in-out infinite alternate}
+@keyframes hb{from{transform:translateY(2px)}to{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}.bounce,.leg,.hbody{animation:none}}
+</style>
+</head>
+<body>
+<div id="splash" title="tap to skip"><div class="track"><div class="ground"></div>
+ <i class="dust" style="left:12%;animation-delay:0s"></i><i class="dust" style="left:30%;animation-delay:.3s"></i><i class="dust" style="left:48%;animation-delay:.6s"></i><i class="dust" style="left:66%;animation-delay:.15s"></i><i class="dust" style="left:84%;animation-delay:.45s"></i>
+ <div class="runner"><svg viewBox="0 0 220 120" aria-hidden="true">
+ <g class="hbody">
+  <g class="leg lB"><rect x="112" y="66" width="10" height="38" rx="5" fill="#6b4220"/><rect x="110" y="98" width="14" height="8" rx="3" fill="#2a1a0c"/></g>
+  <g class="leg lD"><rect x="46" y="66" width="10" height="38" rx="5" fill="#6b4220"/><rect x="44" y="98" width="14" height="8" rx="3" fill="#2a1a0c"/></g>
+  <path d="M34,44 Q4,44 8,82 Q22,58 38,56Z" fill="#3b2412"/>
+  <ellipse cx="85" cy="55" rx="52" ry="23" fill="#9a622d"/>
+  <polygon points="120,46 150,14 168,26 136,64" fill="#9a622d"/>
+  <path d="M120,44 Q132,22 150,12 L154,22 Q140,32 130,50Z" fill="#3b2412"/>
+  <ellipse cx="170" cy="30" rx="22" ry="10" transform="rotate(38 170 30)" fill="#a8693a"/>
+  <polygon points="152,12 158,0 164,14" fill="#9a622d"/>
+  <circle cx="171" cy="24" r="2.6" fill="#111"/><circle cx="170.4" cy="23.2" r=".9" fill="#fff"/>
+  <ellipse cx="184" cy="38" rx="2" ry="2.6" fill="#3b2412"/>
+  <ellipse cx="164" cy="31" rx="5" ry="3" fill="#ff8da1" opacity=".55"/>
+  <rect x="70" y="26" width="30" height="30" rx="10" fill="#e5383b"/>
+  <circle cx="86" cy="18" r="9" fill="#ffd9b3"/><circle cx="89" cy="17" r="1.5" fill="#222"/><path d="M85,22 Q89,25 92,21" stroke="#c0392b" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="86" cy="11" rx="19" ry="4.2" fill="#d9a441"/><path d="M75,11 Q77,-4 86,-3 Q95,-4 97,11Z" fill="#e9c46a"/>
+  <g class="leg lA"><rect x="113" y="66" width="10" height="38" rx="5" fill="#9a622d"/><rect x="111" y="98" width="14" height="8" rx="3" fill="#2a1a0c"/></g>
+  <g class="leg lC"><rect x="47" y="66" width="10" height="38" rx="5" fill="#9a622d"/><rect x="45" y="98" width="14" height="8" rx="3" fill="#2a1a0c"/></g>
+ </g></svg></div></div>
+ <h2>Saddling up the sadness… 🤠</h2><p>Loading 26 seasons of heartbreak</p><div class="bar"><i></i></div></div>
+<div id="bg"></div>
+<header class="hero"><div class="wrap">
+  <div class="kicker"><span class="bounce">🤠</span> A data project in several stages of grief 😭</div>
+  <h1>The Cowboys<br><span>Misery Index</span></h1>
+  <p class="sub">Win-loss records only tell part of the story. So here are six custom suffering metrics, a hand-scored ledger of 26 heartbreaks, and comparisons to the rest of the sports world (2000 through 2025).</p>
+  <div class="clocks">
+    <div class="clock"><div class="lab">Since the last Super Bowl win (Jan 28, 1996)</div><div class="big" id="clk1">–</div><div class="foot">Super Bowl XXX, Cowboys 27, Steelers 17</div></div>
+    <div class="clock"><div class="lab">Since the last NFC Championship Game (Jan 14, 1996)</div><div class="big" id="clk2">–</div><div class="foot">Zero appearances in the 30 seasons since</div></div>
+  </div>
+  <div class="stats" id="heroStats"></div>
+</div></header>
+
+<section id="seasons"><div class="wrap">
+  <h2>1 · Season-by-season misery 💔</h2>
+  <p class="lede">Each bar is one season's <b>Misery Points</b>, built from six ingredients. Hover a bar for the breakdown. Use the sliders in section 3 to change how heartbreak games are weighted, and this chart updates too.</p>
+  <div class="card">
+    <div class="legend" id="legSeasons"></div>
+    <div id="chartSeasons"></div>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Top 8 most miserable seasons</h3><table id="topSeasons"></table></div>
+    <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Cumulative suffering</h3><div id="chartCum"></div></div>
+  </div>
+</div></section>
+
+<section id="expect"><div class="wrap">
+  <h2>2 · Expectations vs. reality 🎈➡️🕳️</h2>
+  <p class="lede">Misery is the gap between what you hoped for and what you got. The <b>expected-wins proxy</b> is 0.6 × last season's wins + 0.4 × 8 (regression to the mean). Dots are expectation, bars are actual wins, red means the season fell short of the proxy. This is a transparent stand-in for preseason win totals, which I could not source for every year offline.</p>
+  <div class="card"><div id="chartExpect"></div></div>
+  <div class="two" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:18px;margin-bottom:8px">The false-hope arc</h3>
+      <p class="lede" style="margin:0 0 8px">Every playoff trip, by seed and where it ended. Hollow circles are rounds won (the hope). The red ✕ is the exit.</p>
+      <div id="chartArc"></div></div>
+    <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Playoff ledger since 2000</h3><div id="playoffStats"></div></div>
+  </div>
+</div></section>
+
+<section id="ledger"><div class="wrap">
+  <h2>3 · The heartbreak ledger 📒</h2>
+  <p class="lede">Twenty-six games and events, each scored 0 to 10 on four axes: <b>Stakes</b> (what was riding on it), <b>Collapse</b> (blown leads, bad breaks), <b>Rivalry</b> (who it was against), and <b>Agony</b> (how the ending felt). The sub-scores are my editorial judgment, and the facts (scores, dates, leads) are sourced. Reweight the axes and the whole page re-ranks.</p>
+  <div class="card">
+    <div class="sliders" id="sliders"></div>
+    <div class="tabs" id="ledgerTabs"></div>
+    <div class="ledger" id="ledgerList"></div>
+  </div>
+</div></section>
+
+<section id="you"><div class="wrap">
+  <h2>4 · How much have <i>you</i> suffered? 🥲</h2>
+  <p class="lede">Pick the season you became a fan. The calculator adds up every Misery Point, playoff exit, and ledger entry since.</p>
+  <div class="card"><div class="calc">
+    <label>I started watching in <select id="startYr"></select></label>
+    <div id="youOut" style="flex:1;min-width:260px"></div>
+  </div></div>
+</div></section>
+
+<section id="compare"><div class="wrap">
+  <h2>5 · Everyone else's misery 🌍</h2>
+  <p class="lede">Is Dallas really the saddest fanbase? Honest answer: it depends on the lens. Here are four of them.</p>
+  <div class="two">
+    <div class="card"><h3 style="font-size:18px;margin-bottom:4px">Super Bowl titles, 2000–2025 seasons</h3>
+      <p class="lede" style="margin:0 0 6px;font-size:13px">26 Super Bowls played. Dallas fans watched 13 other franchises win them, including two NFC East rivals twice each.</p>
+      <div id="chartSB"></div></div>
+    <div class="card"><h3 style="font-size:18px;margin-bottom:4px">NFC East conference title games, 2000–2024 seasons</h3>
+      <p class="lede" style="margin:0 0 6px;font-size:13px">The Cowboys have been the division's most-hyped and least-rewarded franchise.</p>
+      <table id="eastTable"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="font-size:18px;margin-bottom:4px">The drought league: years since last title, across sports</h3>
+    <p class="lede" style="margin:0 0 6px;font-size:13px">As of the end of 2025. Hatched bars are franchises that have never won. Dallas is mid-table by raw years, so no crown here. See the callout below.</p>
+    <div class="tabs" id="droughtTabs"></div>
+    <div id="chartDrought"></div>
+    <div class="callout"><b>Where Dallas actually stands out:</b> the Browns and Lions have waited longer, but nobody else combines a 30-year title drought, <b>zero</b> conference-title games in that span, and constant national hype. The 49ers also last won in January 1995, yet they have played in seven conference title games since 2000 (2011, 2012, 2013, 2019, 2021, 2022, 2023). Dallas fans are miserable because they were so close to so many chances and never got to a conference title game.</div>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <h2>Methodology 🧪</h2>
+  <ol class="method">
+    <li><b>Expectation gap</b> = 2 × max(0, expected wins − actual wins). Expected = 0.6 × prior-season wins + 0.4 × 8 (ties count half).</li>
+    <li><b>Purgatory</b> = 3 points for missing the playoffs, plus 3 more if the season ended 7–9 to 9–7 (stuck in the middle, the worst place to be).</li>
+    <li><b>Cliff games</b> = 8 points when a final-two-week loss ended a season that was still alive (2008, 2011, 2012, 2013, 2019).</li>
+    <li><b>False hope</b> = 4 points when a hot start or late surge was followed by a fade (2019: 3-0 start; 2025: three straight wins, a 6-5-1 record, and "hottest team" talk before losing four of the last five). Playoff rounds won also count 2 points each as the hope that gets crushed.</li>
+    <li><b>Playoff crush</b> = (5 for a wild-card exit, 7 for a divisional exit) + 1.5 × (6 − seed). A one-seed losing at home hurts more than a wild card losing on the road.</li>
+    <li><b>Ledger pain</b> = weighted average of Stakes, Collapse, Rivalry and Agony scaled to 0–100, then ×0.3 per game added to that season's total.</li>
+  </ol>
+  <p class="lede" style="margin-top:12px"><b>Limitations.</b> Sub-scores in the ledger are subjective, though adjustable. Preseason expectations use a regression proxy rather than betting lines. Cross-franchise comparisons use titles and conference-title games (verifiable everywhere) instead of re-scoring every fanbase's ledger. The 2026 season is in progress and is excluded.</p>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <h2>Data sources 📚</h2>
+  <ul class="src" id="srcList"></ul>
+</div></section>
+
+<footer><div class="wrap">
+  Built for the poidh "Quantify the misery of being a Dallas Cowboys fan" bounty. Open source under the MIT license.
+  <span id="repoLink"></span> Not affiliated with the NFL or the Dallas Cowboys. Please do not send help.
+</div></footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* ===== DATA ===================================================== */
+const REPO_URL = ""; // set to the public GitHub repo URL
+
+// y=season, w/l/t=regular season record, po=1 if made playoffs, seed, pw=playoff wins, exit: null|'WC'|'DIV'
+// elim=1 if a loss in the last two weeks ended a live season, hope=1 false-hope flag
+const SEASONS = [
+ {y:2000,w:5,l:11,t:0,po:0,note:"Dave Campo's first year. 5-11 starts a three-year streak of it."},
+ {y:2001,w:5,l:11,t:0,po:0,note:"5-11 again."},
+ {y:2002,w:5,l:11,t:0,po:0,note:"5-11 a third time; Campo is fired."},
+ {y:2003,w:10,l:6,t:0,po:1,seed:5,pw:0,exit:'WC',note:"Parcells arrives and wins 10. Lost the wild card at Carolina, 29-10."},
+ {y:2004,w:6,l:10,t:0,po:0,note:"Back to the basement."},
+ {y:2005,w:9,l:7,t:0,po:0,note:"9-7 and out."},
+ {y:2006,w:9,l:7,t:0,po:1,seed:5,pw:0,exit:'WC',note:"Romo bobbles the snap on a go-ahead field goal in Seattle, 21-20."},
+ {y:2007,w:13,l:3,t:0,po:1,seed:1,pw:0,exit:'DIV',note:"13-3 and the #1 seed, then home loss to the Giants, 21-17."},
+ {y:2008,w:9,l:7,t:0,po:0,elim:1,note:"Win-and-in finale at Philadelphia ends 44-6."},
+ {y:2009,w:11,l:5,t:0,po:1,seed:3,pw:1,exit:'DIV',note:"First playoff win since 1996, then a 34-3 beating at Minnesota."},
+ {y:2010,w:6,l:10,t:0,po:0,note:"1-7 start, Wade Phillips fired. The Super Bowl is held in their stadium (XLV, Feb 2011)."},
+ {y:2011,w:8,l:8,t:0,po:0,elim:1,note:"Blew a 24-point lead to Detroit, then lost the Week 17 division decider to the Giants."},
+ {y:2012,w:8,l:8,t:0,po:0,elim:1,note:"Week 17 at Washington decides the division. Lost 28-18."},
+ {y:2013,w:8,l:8,t:0,po:0,elim:1,note:"Blew 23 against Green Bay, then lost the Week 17 decider to the Eagles."},
+ {y:2014,w:12,l:4,t:0,po:1,seed:3,pw:1,exit:'DIV',note:"12-4. The Dez Bryant catch that wasn't, at Green Bay."},
+ {y:2015,w:4,l:12,t:0,po:0,note:"Romo's collarbone breaks twice. 4-12."},
+ {y:2016,w:13,l:3,t:0,po:1,seed:1,pw:0,exit:'DIV',note:"Dak and Zeke go 13-3. A 51-yard Mason Crosby field goal ends it."},
+ {y:2017,w:9,l:7,t:0,po:0,note:"Zeke suspension season. 9-7 and out."},
+ {y:2018,w:10,l:6,t:0,po:1,seed:4,pw:1,exit:'DIV',note:"Beat Seattle, then lost at the Rams 30-22."},
+ {y:2019,w:8,l:8,t:0,po:0,elim:1,hope:1,note:"Started 3-0, then missed the playoffs on a loss at Philly."},
+ {y:2020,w:6,l:10,t:0,po:0,note:"Dak's ankle breaks in October. 6-10."},
+ {y:2021,w:12,l:5,t:0,po:1,seed:3,pw:0,exit:'WC',note:"Division champs. Last play: the clock runs out at the 49ers 24."},
+ {y:2022,w:12,l:5,t:0,po:1,seed:5,pw:1,exit:'DIV',note:"Won at Tampa 31-14, then lost at San Francisco, 19-12."},
+ {y:2023,w:12,l:5,t:0,po:1,seed:2,pw:0,exit:'WC',note:"The #2 seed, at home, lost 48-32 to the #7 Packers."},
+ {y:2024,w:7,l:10,t:0,po:0,note:"A year after 12 wins, 7-10. Gave up 468 points, 31st in scoring defense."},
+ {y:2025,w:7,l:9,t:1,po:0,hope:1,note:"Parsons traded a week before the opener. 511 points allowed (franchise record). 7-9-1."},
+];
+
+// s=stakes c=collapse r=rivalry a=agony (0–10). type: P playoff, R regular season, O off-field
+const LEDGER = [
+ {y:2006,d:"Jan 6, 2007",opp:"at Seattle",res:"L 20-21",type:"P",s:8,c:4,r:2,a:10,t:"Wild card. Tony Romo can't handle the snap on what should be a 19-yard, go-ahead field goal."},
+ {y:2007,d:"Jan 13, 2008",opp:"vs N.Y. Giants",res:"L 17-21",type:"P",s:10,c:4,r:9,a:9,t:"13-3, #1 seed, first-round bye. A division rival that Dallas beat twice in the regular season ends it, and Romo throws a late interception."},
+ {y:2008,d:"Dec 28, 2008",opp:"at Philadelphia",res:"L 6-44",type:"R",s:9,c:0,r:9,a:8,t:"Week 17, win and you're in. Dallas loses by 38."},
+ {y:2009,d:"Jan 17, 2010",opp:"at Minnesota",res:"L 3-34",type:"P",s:6,c:0,r:1,a:7,t:"One week after the first playoff win since 1996, Dallas gets 3 points. The hope was brief."},
+ {y:2010,d:"Dec 25, 2010",opp:"Arizona",res:"L 26-27",type:"R",s:1,c:6,r:0,a:8,t:"After a comeback from 18 down, the kicker misses the extra point and Dallas loses by one. Holiday cheer."},
+ {y:2010,d:"Feb 6, 2011",opp:"Super Bowl XLV, Arlington",res:"6-10 season",type:"O",s:4,c:0,r:0,a:9,t:"The Super Bowl is played in Cowboys Stadium. The home team is on the couch."},
+ {y:2011,d:"Sep 11, 2011",opp:"at N.Y. Jets",res:"L 24-27",type:"R",s:3,c:8,r:2,a:8,t:"Led by 14 in the fourth quarter. It was the first blown 14-point fourth-quarter lead in franchise history."},
+ {y:2011,d:"Oct 2, 2011",opp:"vs Detroit",res:"L 30-34",type:"R",s:3,c:10,r:1,a:9,t:"Led 27-3 in the third quarter, the biggest blown lead in franchise history and the biggest by a home team in NFL history. Romo throws pick-sixes."},
+ {y:2011,d:"Jan 1, 2012",opp:"vs N.Y. Giants",res:"L 14-31",type:"R",s:10,c:0,r:9,a:8,t:"Week 17, winner takes the NFC East. The Giants take it and go on to win the Super Bowl."},
+ {y:2012,d:"Dec 30, 2012",opp:"at Washington",res:"L 18-28",type:"R",s:10,c:0,r:9,a:7,t:"Week 17, winner takes the NFC East. RGIII's Redskins win it."},
+ {y:2013,d:"Oct 27, 2013",opp:"vs Detroit",res:"L 30-31",type:"R",s:3,c:8,r:1,a:10,t:"Two 10-point leads in the fourth quarter wasted. Detroit drives 80 yards and scores with 12 seconds left."},
+ {y:2013,d:"Dec 15, 2013",opp:"vs Green Bay",res:"L 36-37",type:"R",s:6,c:10,r:3,a:10,t:"Led 26-3 at halftime against a Packers team without Aaron Rodgers. Romo throws two of his final three passes to the other team."},
+ {y:2013,d:"Dec 29, 2013",opp:"vs Philadelphia",res:"L 22-24",type:"R",s:10,c:3,r:10,a:9,t:"Week 17 for the division, with Romo out hurt. Kyle Orton's last-drive pass is intercepted."},
+ {y:2014,d:"Jan 11, 2015",opp:"at Green Bay",res:"L 21-26",type:"P",s:9,c:5,r:4,a:10,t:"Dez Bryant's fourth-down catch is ruled incomplete. Dallas led in the fourth quarter."},
+ {y:2015,d:"Nov 26, 2015",opp:"vs Carolina",res:"L 14-33",type:"R",s:2,c:0,r:0,a:8,t:"On Thanksgiving, Romo's collarbone breaks a second time. The season goes with it."},
+ {y:2016,d:"Jan 15, 2017",opp:"vs Green Bay",res:"L 31-34",type:"P",s:10,c:5,r:4,a:10,t:"13-3, #1 seed, home. Aaron Rodgers throws a sideline miracle and Mason Crosby kicks the 51-yard winner at the gun."},
+ {y:2019,d:"Dec 22, 2019",opp:"at Philadelphia",res:"L 9-17",type:"R",s:9,c:0,r:10,a:6,t:"The division on the line. Dallas scores 9, the Eagles win it, and Jason Garrett's era ends."},
+ {y:2020,d:"Oct 11, 2020",opp:"vs N.Y. Giants",res:"W 37-34",type:"O",s:8,c:0,r:5,a:9,t:"Dak Prescott's ankle breaks in a win. The 6-10 season is effectively over."},
+ {y:2020,d:"Nov 26, 2020",opp:"vs Washington",res:"L 16-41",type:"R",s:2,c:0,r:7,a:7,t:"A Thanksgiving Day beating at home against a rival."},
+ {y:2021,d:"Jan 16, 2022",opp:"vs San Francisco",res:"L 17-23",type:"P",s:8,c:2,r:6,a:10,t:"Dak scrambles for a chance to spike the ball and the clock runs out before a final snap."},
+ {y:2022,d:"Jan 22, 2023",opp:"at San Francisco",res:"L 12-19",type:"P",s:8,c:2,r:7,a:6,t:"The rookie Brock Purdy's 49ers end it a year after the Dak clock disaster."},
+ {y:2023,d:"Jan 14, 2024",opp:"vs Green Bay",res:"L 32-48",type:"P",s:9,c:0,r:4,a:10,t:"The #2 seed, at home, 12-5, against a #7 seed. Dallas trails 27-0 early and loses by 16."},
+ {y:2025,d:"Aug 28, 2025",opp:"Micah Parsons trade",res:"off-field",type:"O",s:8,c:0,r:0,a:10,t:"The franchise pass rusher is traded a week before the season. The defense then allows a franchise-record 511 points."},
+ {y:2025,d:"Sep 28, 2025",opp:"vs Green Bay",res:"T 40-40",type:"R",s:4,c:4,r:3,a:7,t:"A shootout that ends in a tie against the team that now has Parsons."},
+ {y:2025,d:"Jan 4, 2026",opp:"at N.Y. Giants",res:"L 17-34",type:"R",s:2,c:0,r:10,a:7,t:"Ends a nine-game win streak over the Giants, who won only four games all year. Season over at 7-9-1."},
+];
+
+// NFL titles since 2000 (Super Bowls XXXV–LX)
+const SB = [["Patriots",6],["Chiefs",3],["Steelers",2],["Giants",2],["Ravens",2],["Eagles",2],["Buccaneers",2],["Seahawks",2],["Colts",1],["Saints",1],["Packers",1],["Broncos",1],["Rams",1],["Cowboys",0]];
+const EAST = [["Philadelphia Eagles",8,"2001–04, 2008, 2017, 2022, 2024",2],["New York Giants",3,"2000, 2007, 2011",2],["Washington",1,"2024",0],["Dallas Cowboys",0,"none (last: Jan 1996)",0]];
+
+// last title calendar year; never = true if never won. sport tag.
+const DROUGHT = [
+ {n:"Dallas Cowboys",y:1996,s:"NFL",me:1},
+ {n:"Arizona Cardinals",y:1947,s:"NFL"},{n:"Detroit Lions",y:1958,s:"NFL"},{n:"Cleveland Browns",y:1964,s:"NFL"},{n:"Buffalo Bills",y:1965,s:"NFL"},
+ {n:"Minnesota Vikings",y:1970,s:"NFL"},{n:"New York Jets",y:1969,s:"NFL"},{n:"Washington",y:1992,s:"NFL"},{n:"San Francisco 49ers",y:1995,s:"NFL"},
+ {n:"Atlanta Falcons",never:1966,s:"NFL"},
+ {n:"Cleveland Guardians",y:1948,s:"MLB"},{n:"Seattle Mariners",never:1977,s:"MLB"},
+ {n:"Sacramento Kings",y:1951,s:"NBA"},{n:"Atlanta Hawks",y:1958,s:"NBA"},{n:"New York Knicks",y:1973,s:"NBA"},{n:"Philadelphia 76ers",y:1983,s:"NBA"},
+ {n:"Toronto Maple Leafs",y:1967,s:"NHL"},{n:"Philadelphia Flyers",y:1975,s:"NHL"},{n:"Vancouver Canucks",never:1970,s:"NHL"},{n:"Buffalo Sabres",never:1970,s:"NHL"},
+];
+
+const SOURCES = [
+ ["Season-by-season records and playoff results","https://www.pro-football-reference.com/teams/dal/","Pro-Football-Reference, Dallas Cowboys franchise page (year-by-year)"],
+ ["2025 season (7-9-1, Week 18 loss to Giants, 511 points allowed)","https://www.si.com/nfl/cowboys-defense-makes-undesirable-franchise-history","Sports Illustrated; also dallascowboys.com season wrap-up and StatMuse"],
+ ["2025 game log (Eagles opener, Packers tie, Thanksgiving win vs. Chiefs)","https://www.si.com/nfl/cowboys/onsi/news/dallas-cowboys-season-defining-stat-tanked-2025-nfl-campaign","SI Cowboys Country; ESPN schedule; champsorchumps.us Thanksgiving record"],
+ ["Blown leads (24 pts vs Detroit 2011; 23 pts vs Green Bay 2013)","https://www.pro-football-reference.com/teams/dal/blown_leads.htm","Pro-Football-Reference; champsorchumps.us; dallascowboys.com game recap"],
+ ["Packers 37, Cowboys 36 (2013): 26-3 halftime lead","https://www.nfl.com/news/green-bay-packers-deliver-crushing-blow-for-dallas-cowboys-0ap2000000300185","NFL.com; ESPN recap"],
+ ["Heartbreaking-loss lists (2010 Christmas, 2011 Jets, 2013 Lions)","https://www.nbcdfw.com/news/sports/the-top-10-most-heart-breaking-losses-in-cowboys-history/2068772/","NBC DFW; SI Cowboys 10 worst losses"],
+ ["2020 Thanksgiving, Washington 41, Cowboys 16","https://www.espn.com/nfl/recap/_/gameId/401220244","ESPN"],
+ ["Super Bowl winners, LX: Seahawks 29, Patriots 13","https://www.cbssports.com/nfl/news/super-bowl-results-winners-mvps-history-full-list/","CBS Sports; NBC Sports"],
+ ["Cross-sport last-title years and conference title game counts","https://www.pro-football-reference.com/years/NFL/","Pro-Football-Reference, Baseball-Reference, Basketball-Reference, Hockey-Reference franchise indices; standard league histories"],
+];
+
+/* ===== HELPERS =================================================== */
+const $ = s => document.querySelector(s);
+const W = {s:2,c:1.5,r:1,a:1.5};
+const COLORS = {gap:'var(--c-gap)',purg:'var(--c-purg)',cliff:'var(--c-cliff)',hope:'var(--c-hope)',post:'var(--c-post)',led:'var(--c-led)'};
+const LABELS = {gap:'Expectation gap',purg:'Purgatory',cliff:'Cliff games',hope:'False hope',post:'Playoff crush',led:'Heartbreak ledger'};
+const f1 = n => (Math.round(n*10)/10).toFixed(1);
+const winsOf = s => s.w + s.t*0.5;
+const tipEl = $('#tip');
+function tip(html,e){ if(!html){tipEl.style.display='none';return;} tipEl.innerHTML=html; tipEl.style.display='block';
+  const x=Math.min(e.clientX+14,innerWidth-tipEl.offsetWidth-8), y=Math.min(e.clientY+14,innerHeight-tipEl.offsetHeight-8); tipEl.style.left=x+'px'; tipEl.style.top=y+'px'; }
+document.addEventListener('mouseleave',()=>tip(null));
+function bindTips(root){ root.querySelectorAll('[data-tip]').forEach(el=>{ el.addEventListener('mousemove',e=>tip(el.dataset.tip,e)); el.addEventListener('mouseleave',()=>tip(null));
+  el.addEventListener('click',e=>{e.stopPropagation();tip(el.dataset.tip,e)}); }); }
+document.addEventListener('click',()=>tip(null));
+
+function pain(e){ const tot=W.s+W.c+W.r+W.a; if(!tot) return 0; return (W.s*e.s+W.c*e.c+W.r*e.r+W.a*e.a)/(10*tot)*100; }
+
+function compute(){
+  let prev=8;
+  return SEASONS.map(s=>{
+    const wins=winsOf(s), exp=0.6*prev+0.4*8; prev=wins;
+    const gap=Math.max(0,exp-wins)*2;
+    const purg=s.po?0:(3+((wins>=7&&wins<=9)?3:0));
+    const cliff=s.elim?8:0;
+    const post=s.exit?({WC:5,DIV:7}[s.exit]+(6-s.seed)*1.5):0;
+    const hope=(s.hope?4:0)+(s.pw||0)*2;
+    const ents=LEDGER.filter(e=>e.y===s.y);
+    const led=ents.reduce((a,e)=>a+pain(e)*0.3,0);
+    return {...s,wins,exp,gap,purg,cliff,post,hope,led,total:gap+purg+cliff+post+hope+led,ents};
+  });
+}
+let M=compute();
+
+/* ===== HERO ====================================================== */
+function tick(){
+  const f=(t)=>{const ms=Date.now()-t,d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+    return `${(d/365.25).toFixed(1)} <small>yrs</small> · ${d.toLocaleString()} <small>days</small> ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;};
+  $('#clk1').innerHTML=f(Date.UTC(1996,0,29,3,0)); $('#clk2').innerHTML=f(Date.UTC(1996,0,15,0,0));
+}
+setInterval(tick,1000); tick();
+
+function heroStats(){
+  const tot=M.reduce((a,s)=>a+s.total,0), W_=M.reduce((a,s)=>a+s.w,0), L_=M.reduce((a,s)=>a+s.l,0), T_=M.reduce((a,s)=>a+s.t,0);
+  const pw=M.reduce((a,s)=>a+(s.pw||0),0), pl=M.filter(s=>s.exit).length;
+  const worst=[...M].sort((a,b)=>b.total-a.total)[0];
+  const items=[[Math.round(tot).toLocaleString(),'total Misery Points'],[`${W_}-${L_}-${T_}`,'regular-season record'],[`${pw}-${pl}`,'playoff record since 2000'],['0','conference title games'],[worst.y,`most miserable season (${f1(worst.total)})`]];
+  $('#heroStats').innerHTML=items.map(i=>`<div class="stat"><b>${i[0]}</b><span>${i[1]}</span></div>`).join('');
+}
+
+/* ===== CHART 1: stacked season bars ================================ */
+function chartSeasons(){
+  const keys=['gap','purg','cliff','hope','post','led'];
+  $('#legSeasons').innerHTML=keys.map(k=>`<span><i style="background:${COLORS[k]}"></i>${LABELS[k]}</span>`).join('');
+  const w=1000,h=380,l=40,b=34,t=14,r=10, n=M.length, bw=(w-l-r)/n, max=Math.ceil(Math.max(...M.map(s=>s.total))/10)*10;
+  const y=v=>h-b-(v/max)*(h-b-t);
+  let g='';
+  for(let v=0;v<=max;v+=10) g+=`<line class="ax" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" opacity="${v?0.5:1}"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  M.forEach((s,i)=>{
+    let acc=0; const x=l+i*bw+bw*0.12, bwd=bw*0.76;
+    const tipH=`<b>${s.y}: ${s.w}-${s.l}${s.t?'-'+s.t:''}</b> · ${f1(s.total)} pts<div>${s.note}</div><div style="margin-top:6px">`+keys.filter(k=>s[k]>0.04).map(k=>`<span style="color:${COLORS[k]}">■</span> ${LABELS[k]}: ${f1(s[k])}`).join('<br>')+`</div>`;
+    g+=`<g data-tip='${tipH.replace(/'/g,"&#39;")}'>`;
+    keys.forEach(k=>{ const v=s[k]; if(v<=0)return; const y0=y(acc), y1=y(acc+v); g+=`<rect x="${x}" y="${y1}" width="${bwd}" height="${y0-y1}" fill="${COLORS[k]}" rx="1.5"/>`; acc+=v; });
+    g+=`<rect x="${x-2}" y="${t}" width="${bwd+4}" height="${h-b-t}" fill="transparent"/>`;
+    g+=`</g><text x="${x+bwd/2}" y="${h-b+14}" text-anchor="middle">${String(s.y).slice(2)}</text>`;
+    if(s.po&&!s.exit) g+='';
+  });
+  $('#chartSeasons').innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Stacked bar chart of Misery Points per season">${g}</svg>`;
+  bindTips($('#chartSeasons'));
+}
+
+function topTable(){
+  const top=[...M].sort((a,b)=>b.total-a.total).slice(0,8);
+  $('#topSeasons').innerHTML=`<tr><th>#</th><th>Season</th><th>Record</th><th class="n">Misery</th></tr>`+top.map((s,i)=>`<tr><td>${i+1}</td><td>${s.y}</td><td>${s.w}-${s.l}${s.t?'-'+s.t:''}</td><td class="n">${f1(s.total)}</td></tr>`).join('');
+}
+
+function chartCum(){
+  const w=480,h=260,l=40,b=26,t=10,r=8; let c=0; const pts=M.map(s=>(c+=s.total)); const max=Math.ceil(c/100)*100;
+  const x=i=>l+i*(w-l-r)/(M.length-1), y=v=>h-b-(v/max)*(h-b-t);
+  let g=''; for(let v=0;v<=max;v+=Math.max(100,Math.round(max/5/100)*100)) g+=`<line class="ax" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" opacity=".5"/><text x="${l-5}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const d=pts.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join(' ');
+  g+=`<path d="${d} L${x(M.length-1)},${y(0)} L${x(0)},${y(0)}Z" fill="#e5383b22"/><path d="${d}" fill="none" stroke="var(--red)" stroke-width="2.5"/>`;
+  [0,5,10,15,20,25].forEach(i=>g+=`<text x="${x(i)}" y="${h-8}" text-anchor="middle">${M[i].y}</text>`);
+  M.forEach((s,i)=>g+=`<circle cx="${x(i)}" cy="${y(pts[i])}" r="9" fill="transparent" data-tip="<b>${s.y}</b><div>Cumulative: ${Math.round(pts[i])} pts</div>"/>`);
+  $('#chartCum').innerHTML=`<svg viewBox="0 0 ${w} ${h}">${g}</svg>`; bindTips($('#chartCum'));
+}
+
+/* ===== CHART 2: expectation vs actual ============================== */
+function chartExpect(){
+  const w=1000,h=330,l=34,b=30,t=14,r=10,n=M.length,bw=(w-l-r)/n,max=14;
+  const y=v=>h-b-(v/max)*(h-b-t); let g='';
+  for(let v=0;v<=14;v+=2) g+=`<line class="ax" x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" opacity=".5"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  M.forEach((s,i)=>{ const x=l+i*bw+bw*0.15,bwd=bw*0.7, short=s.exp-s.wins; const col=short>1?'#e5383b':short<-1?'#4ea674':'#6f7f9c';
+    const tp=`<b>${s.y}</b><div>Expected ${f1(s.exp)} wins · actual ${s.wins}</div><div>${short>0?'Fell short by '+f1(short):'Beat expectation by '+f1(-short)}</div>`;
+    g+=`<g data-tip="${tp}"><rect x="${x}" y="${y(s.wins)}" width="${bwd}" height="${y(0)-y(s.wins)}" fill="${col}" opacity=".85" rx="2"/>
+      <line x1="${x-2}" x2="${x+bwd+2}" y1="${y(s.exp)}" y2="${y(s.exp)}" stroke="#fff" stroke-width="2.5"/>
+      <rect x="${x-2}" y="${t}" width="${bwd+4}" height="${h-b-t}" fill="transparent"/></g><text x="${x+bwd/2}" y="${h-b+14}" text-anchor="middle">${String(s.y).slice(2)}</text>`; });
+  $('#chartExpect').innerHTML=`<div class="legend"><span><i style="background:#e5383b"></i>fell short by 1+ wins</span><span><i style="background:#6f7f9c"></i>about as expected</span><span><i style="background:#4ea674"></i>beat the proxy</span><span><i style="background:#fff;height:3px;vertical-align:3px"></i>expected wins</span></div><svg viewBox="0 0 ${w} ${h}">${g}</svg>`;
+  bindTips($('#chartExpect'));
+}
+
+function chartArc(){
+  const ps=M.filter(s=>s.po); const w=480,rowH=26,h=ps.length*rowH+34; let g=`<text x="150" y="14" text-anchor="middle">seed</text>`;
+  ps.forEach((s,i)=>{ const y=30+i*rowH;
+    g+=`<text x="4" y="${y+4}" fill="var(--ink)" style="fill:var(--ink)">${s.y}</text>`;
+    g+=`<text x="48" y="${y+4}">${s.w}-${s.l}</text>`;
+    g+=`<circle cx="150" cy="${y}" r="9" fill="var(--panel2)" stroke="var(--steel)"/><text x="150" y="${y+4}" text-anchor="middle" style="fill:var(--ink)">${s.seed}</text>`;
+    let x=190; if(s.seed<=2){ g+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--gold)" stroke-dasharray="2 2"/>`; x+=26; }
+    for(let k=0;k<(s.pw||0);k++){ g+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--gold)" stroke-width="2"/>`; x+=26; }
+    g+=`<text x="${x}" y="${y+5}" style="fill:var(--red);font-size:16px;font-weight:700">✕</text><text x="${x+22}" y="${y+4}">${s.exit==='WC'?'wild card':'divisional'}</text>`;
+    g+=`<rect x="0" y="${y-12}" width="${w}" height="24" fill="transparent" data-tip="<b>${s.y}</b><div>${s.note}</div>"/>`; });
+  $('#chartArc').innerHTML=`<svg viewBox="0 0 ${w} ${h}">${g}</svg><div style="font-size:12px;color:var(--mute)">Dashed gold = first-round bye (seeds 1–2).</div>`; bindTips($('#chartArc'));
+}
+
+function playoffStats(){
+  const pw=M.reduce((a,s)=>a+(s.pw||0),0), apps=M.filter(s=>s.po).length, pl=apps, bye=M.filter(s=>s.seed&&s.seed<=2).length, hm=M.filter(s=>s.seed&&s.seed<=3&&s.exit).length;
+  const rows=[[`${apps}`,'playoff appearances in 26 seasons'],[`${pw}-${pl}`,'playoff record (4 wins, 10 exits, no Super Bowl wins)'],[`${bye}`,'times they earned a bye or the top seed, all of which ended in a loss in their first game'],['0','NFC Championship Games'],['30','consecutive seasons since the last one (1996–2025)']];
+  $('#playoffStats').innerHTML=rows.map(r=>`<div style="display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 0"><b style="font:700 28px Oswald;color:var(--red);min-width:70px">${r[0]}</b><span style="color:var(--mute)">${r[1]}</span></div>`).join('');
+}
+
+/* ===== LEDGER ====================================================== */
+let tab='ALL';
+function ledger(){
+  const sl=[['s','Stakes'],['c','Collapse'],['r','Rivalry'],['a','Agony']];
+  $('#sliders').innerHTML=sl.map(([k,n])=>`<div class="sl"><label>${n} weight <b id="v_${k}">${W[k]}</b></label><input type="range" min="0" max="4" step="0.5" value="${W[k]}" data-k="${k}"></div>`).join('')
+    +`<div class="sl" style="align-self:end"><button class="pill" id="resetW">Reset to defaults</button></div>`;
+  $('#sliders').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{W[i.dataset.k]=+i.value;$('#v_'+i.dataset.k).textContent=i.value;refresh();}));
+  $('#resetW').onclick=()=>{Object.assign(W,{s:2,c:1.5,r:1,a:1.5});ledger();refresh();};
+  $('#ledgerTabs').innerHTML=[['ALL','All'],['P','Playoffs'],['R','Regular season'],['O','Off-field']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('');
+  $('#ledgerTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;ledger();ledgerList();});
+  ledgerList();
+}
+function ledgerList(){
+  const list=LEDGER.filter(e=>tab==='ALL'||e.type===tab).map(e=>({...e,p:pain(e)})).sort((a,b)=>b.p-a.p);
+  const name={P:'Playoff',R:'Season',O:'Off-field'};
+  $('#ledgerList').innerHTML=list.map((e,i)=>`<div class="entry"><div class="yr">${i+1}<small>${e.d}</small></div>
+    <div><h4>${e.opp} <span style="color:var(--mute);font-weight:500">· ${e.res}</span><span class="tag ${e.type}">${name[e.type]}</span></h4><p>${e.t}</p>
+    <div class="mini"><span>Stakes ${e.s}</span><span>Collapse ${e.c}</span><span>Rivalry ${e.r}</span><span>Agony ${e.a}</span></div></div>
+    <div class="meterbox"><div class="pain">${Math.round(e.p)}<small> / 100 pain</small></div><div class="meter"><i style="width:${e.p}%"></i></div></div></div>`).join('');
+}
+
+/* ===== PERSONAL CALCULATOR ========================================= */
+function you(){
+  const sel=$('#startYr'); if(!sel.options.length){ sel.innerHTML=M.map(s=>`<option value="${s.y}">${s.y}</option>`).join(''); sel.value=2010; sel.onchange=you; }
+  const y0=+sel.value, ss=M.filter(s=>s.y>=y0), tot=ss.reduce((a,s)=>a+s.total,0), allTot=M.reduce((a,s)=>a+s.total,0);
+  const ex=ss.filter(s=>s.exit).length, ents=ss.flatMap(s=>s.ents).length, miss=ss.filter(s=>!s.po).length;
+  const pct=tot/allTot*100, label=pct>85?'Veteran of the cursed':pct>60?'Seasoned sufferer':pct>35?'Mid-level misery':'Relatively fresh wounds';
+  $('#youOut').innerHTML=`<div class="verdict">${label}</div><div style="color:var(--mute)"><b style="color:var(--ink)">${Math.round(tot)}</b> Misery Points across ${ss.length} seasons, <b style="color:var(--ink)">${ex}</b> playoff exits, <b style="color:var(--ink)">${miss}</b> seasons without a playoff game, and <b style="color:var(--ink)">${ents}</b> ledger-worthy gut punches. That's ${Math.round(pct)}% of everything since 2000.</div>`;
+}
+
+/* ===== COMPARE ===================================================== */
+function chartSB(){
+  const w=480,rowH=24,h=SB.length*rowH+6,max=6,l=100; let g='';
+  SB.forEach(([n,v],i)=>{ const y=i*rowH+4, me=n==='Cowboys', east=['Giants','Eagles'].includes(n);
+    g+=`<text x="${l-8}" y="${y+14}" text-anchor="end" style="${me?'fill:var(--red);font-weight:700':east?'fill:var(--gold)':''}">${n}</text>`;
+    g+=`<rect x="${l}" y="${y+2}" width="${Math.max(2,v/max*(w-l-30))}" height="16" rx="3" fill="${me?'var(--red)':east?'var(--gold)':'#4a5b80'}"/><text x="${l+Math.max(2,v/max*(w-l-30))+6}" y="${y+14}" style="fill:var(--ink)">${v}</text>`; });
+  $('#chartSB').innerHTML=`<svg viewBox="0 0 ${w} ${h}">${g}</svg><div style="font-size:12px;color:var(--mute)">Gold = NFC East rivals.</div>`;
+}
+function east(){
+  $('#eastTable').innerHTML=`<tr><th>Team</th><th class="n">Title games</th><th>Seasons</th><th class="n">SB wins</th></tr>`+EAST.map(r=>`<tr class="${r[0].startsWith('Dallas')?'me':''}"><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')
+   +`<tr><td colspan="4" style="color:var(--mute);font-size:12px;border:0">Counts through the 2024 season; the Eagles' 2025 result was not verified.</td></tr>`;
+}
+let dsport='ALL';
+function drought(){
+  $('#droughtTabs').innerHTML=['ALL','NFL','MLB','NBA','NHL'].map(k=>`<button class="${dsport===k?'on':''}" data-s="${k}">${k==='ALL'?'All sports':k}</button>`).join('');
+  $('#droughtTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{dsport=b.dataset.s;drought();});
+  const rows=DROUGHT.filter(d=>dsport==='ALL'||d.s===dsport).map(d=>({...d,yrs:d.never?2026-d.never:2026-d.y})).sort((a,b)=>b.yrs-a.yrs);
+  const w=1000,rowH=26,l=190,h=rows.length*rowH+8,max=80; let g=`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#4a5b80"/><line x1="0" y1="0" x2="0" y2="6" stroke="#0a0f1c" stroke-width="2.5"/></pattern></defs>`;
+  rows.forEach((d,i)=>{ const y=i*rowH+4, bw=d.yrs/max*(w-l-80);
+    g+=`<text x="${l-8}" y="${y+15}" text-anchor="end" style="${d.me?'fill:var(--red);font-weight:700':''}">${d.n} · ${d.s}</text>`;
+    g+=`<g data-tip="<b>${d.n}</b><div>${d.never?'Never won a title in '+d.yrs+' seasons':'Last title: '+d.y+' ('+d.yrs+' yrs ago)'}</div>"><rect x="${l}" y="${y+2}" width="${bw}" height="18" rx="3" fill="${d.me?'var(--red)':d.never?'url(#hatch)':'#4a5b80'}"/><rect x="${l}" y="${y}" width="${w-l}" height="22" fill="transparent"/></g>`;
+    g+=`<text x="${l+bw+6}" y="${y+15}" style="fill:var(--ink)">${d.yrs}${d.never?' (never)':''}</text>`; });
+  $('#chartDrought').innerHTML=`<svg viewBox="0 0 ${w} ${h}">${g}</svg>`; bindTips($('#chartDrought'));
+}
+
+function sources(){
+  $('#srcList').innerHTML=SOURCES.map(([a,u,n])=>`<li><b style="color:var(--ink)">${a}</b><br><a href="${u}" target="_blank" rel="noopener">${u}</a><br><span style="font-size:13px">${n}</span></li>`).join('');
+  if(REPO_URL) $('#repoLink').innerHTML=` <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a>.`;
+}
+
+function refresh(){ M=compute(); heroStats(); chartSeasons(); topTable(); chartCum(); you(); }
+refresh(); chartExpect(); chartArc(); playoffStats(); ledger(); chartSB(); east(); drought(); sources();
+
+/* ===== scenery + splash ===== */
+(function(){
+  let st='';for(let i=0;i<90;i++){st+=`<circle cx="${Math.random()*1600}" cy="${Math.random()*520}" r="${Math.random()*1.6+.4}" fill="#fff" opacity="${Math.random()*.7+.2}"><animate attributeName="opacity" values=".2;.9;.2" dur="${2+Math.random()*4}s" repeatCount="indefinite"/></circle>`;}
+  const tow=x=>`<g><rect x="${x-3}" y="470" width="6" height="170" fill="#0b1326"/><rect x="${x-34}" y="440" width="68" height="34" rx="6" fill="#0e1a33"/>`+[...Array(6)].map((_,i)=>`<circle cx="${x-25+i*10}" cy="${450+(i%2)*14}" r="4" fill="#fff6c9"/>`).join('')+`<polygon points="${x-30},474 ${x+30},474 ${x+330},900 ${x-330},900" fill="url(#beam)"/></g>`;
+  $('#bg').innerHTML=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>
+   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050914"/><stop offset=".55" stop-color="#112347"/><stop offset="1" stop-color="#2a4a86"/></linearGradient>
+   <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9" stop-opacity=".22"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></linearGradient>
+   <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5d46"/><stop offset="1" stop-color="#0c2a23"/></linearGradient></defs>
+   <rect width="1600" height="900" fill="url(#sky)"/>${st}
+   <circle cx="1280" cy="140" r="46" fill="#eaf0ff" opacity=".9"/><circle cx="1262" cy="128" r="46" fill="#112347" opacity=".35"/>
+   ${tow(250)}${tow(1350)}
+   <path d="M0 560 Q400 430 800 430 Q1200 430 1600 560 L1600 640 L0 640Z" fill="#0b1630"/>
+   <path d="M120 575 Q500 470 800 470 Q1100 470 1480 575" fill="none" stroke="#9fb4d9" stroke-opacity=".25" stroke-width="3" stroke-dasharray="3 14"/>
+   <path d="M0 640 L1600 640 L1600 900 L0 900Z" fill="url(#turf)"/>
+   ${[...Array(9)].map((_,i)=>`<line x1="${i*200}" y1="640" x2="${i*200-(i-4)*140}" y2="900" stroke="#fff" stroke-opacity=".10" stroke-width="3"/>`).join('')}
+   <ellipse cx="800" cy="770" rx="150" ry="36" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+   <path d="M0 880 Q300 800 640 860 T1600 840 L1600 900 L0 900Z" fill="#050914" opacity=".85"/>
+  </svg>`;
+  const sp=$('#splash'); let gone=false; const hide=()=>{if(gone)return;gone=true;sp.classList.add('out');setTimeout(()=>sp.remove(),700);};
+  sp.addEventListener('click',hide); setTimeout(hide,2700);
+})();
+</script>
+</body>
+</html>
